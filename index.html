@@ -1,0 +1,1851 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f1115" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Akte X-Noir" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link id="pwa-manifest-link" rel="manifest" />
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" />
+  <title>AKTE X-NOIR // KI-Ermittlungsbüro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            noir: {
+              bg: '#0f1115',
+              card: '#181b22',
+              elevated: '#212631',
+              border: '#2c3342',
+              amber: '#f59e0b',
+              red: '#ef4444',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #090a0d;
+      color: #e5e7eb;
+      font-family: 'Inter', sans-serif;
+      overscroll-behavior-y: none;
+    }
+    /* Custom Scrollbar für mobile Ästhetik */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f1115;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2c3342;
+      border-radius: 9999px;
+    }
+    .pulse-ring {
+      animation: pulseGlow 2s infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35); }
+      50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-[#07080a] selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- App Container (Max 480px auf Desktop, 100% auf Android-Smartphones) -->
+  <div id="app" class="w-full max-w-[480px] min-h-screen bg-noir-bg border-x border-noir-border/60 flex flex-col relative shadow-2xl overflow-hidden">
+
+    <!-- Top Status Header -->
+    <header class="sticky top-0 z-30 bg-noir-bg/95 backdrop-blur-md border-b border-noir-border px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400">
+          <!-- Lupe / Akte Icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </div>
+        <div>
+          <h1 class="font-mono text-xs font-bold tracking-wider text-amber-400 uppercase">AKTE X-NOIR</h1>
+          <p id="header-subtitle" class="text-[11px] text-gray-400 truncate max-w-[200px]">KI-Ermittlungsbüro // Bereit</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="mode-badge" class="hidden font-mono text-[10px] px-2 py-0.5 rounded-full bg-noir-elevated border border-noir-border text-gray-300">DEMO</span>
+        <button id="btn-home" onclick="returnToMenu()" title="Zum Hauptmenü" class="hidden p-2 rounded-lg bg-noir-card hover:bg-noir-elevated border border-noir-border text-gray-300 active:scale-95 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Toast Notification Banner (ersetzt alert()) -->
+    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-[440px] pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- Lade-Overlay für KI-Anfragen -->
+    <div id="loading-overlay" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-6">
+      <div class="w-full max-w-[340px] bg-noir-card border border-amber-500/40 rounded-2xl p-6 text-center shadow-2xl">
+        <div class="w-12 h-12 mx-auto mb-4 rounded-full border-2 border-amber-500/30 border-t-amber-400 animate-spin"></div>
+        <h3 id="loading-title" class="font-mono text-sm font-bold text-amber-400 uppercase tracking-wider mb-1">Generiere Fallakte...</h3>
+        <p id="loading-desc" class="text-xs text-gray-400 leading-relaxed">Die KI konstruiert Tatortspuren, Alibis und versteckte Widersprüche.</p>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 1: STARTBILDSCHIRM & SETUP                                     -->
+    <!-- ===================================================================== -->
+    <main id="screen-start" class="flex-1 overflow-y-auto p-4 pb-10 space-y-5 fade-in">
+      <!-- Hero Banner -->
+      <div class="relative rounded-2xl bg-gradient-to-br from-noir-card via-[#151922] to-[#0f1115] border border-noir-border p-5 overflow-hidden">
+        <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-amber-500/10 blur-2xl pointer-events-none"></div>
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 font-mono text-[10px] uppercase tracking-wider mb-3">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+          100% Kostenlos & Werbefrei
+        </div>
+        <h2 class="text-xl font-bold text-white tracking-tight mb-1.5">Ermittle in dynamischen Kriminalfällen</h2>
+        <p class="text-xs text-gray-400 leading-relaxed">
+          Untersuche Tatorte, sichere Beweise, verhöre Verdächtige in Echtzeit und überführe den wahren Täter.
+        </p>
+
+        <!-- Direkter PWA-Installations-Button (erscheint automatisch, wenn Chrome installation anbietet) -->
+        <div id="pwa-install-banner" class="hidden mt-4 pt-3 border-t border-noir-border/80 flex items-center justify-between gap-3">
+          <div class="text-[11px] text-gray-300">
+            <span class="font-bold text-amber-400 block">Als Android-App installieren</span>
+            <span>Vollbildmodus & eigenes Startbildschirm-Icon</span>
+          </div>
+          <button onclick="triggerPwaInstall()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs shadow-lg shadow-amber-500/20 active:scale-95 transition shrink-0">
+            Installieren
+          </button>
+        </div>
+      </div>
+
+      <!-- Laufenden Fall fortsetzen (falls vorhanden) -->
+      <div id="resume-card" class="hidden rounded-2xl bg-amber-500/10 border border-amber-500/40 p-4 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="font-mono text-[10px] uppercase tracking-wider text-amber-400 font-semibold">● Aktive Ermittlung gespeichert</span>
+            <h3 id="resume-case-title" class="text-sm font-bold text-white mt-0.5">Falltitel</h3>
+            <p id="resume-case-meta" class="text-xs text-gray-300 mt-0.5">0 Beweise gesichert</p>
+          </div>
+          <button onclick="deleteSavedCase()" class="text-xs text-red-400 hover:text-red-300 px-2 py-1 rounded bg-red-500/10 border border-red-500/20">Löschen</button>
+        </div>
+        <button onclick="resumeSavedCase()" class="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-sm transition active:scale-[0.99] flex items-center justify-center gap-2">
+          <span>Ermittlung fortsetzen</span>
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+
+      <!-- Sektion A: KI-Modus mit eigenem Gemini API-Key -->
+      <section class="rounded-2xl bg-noir-card border border-noir-border p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-white">KI-Fallgenerator (Gemini API)</h3>
+          </div>
+          <span id="key-status-badge" class="font-mono text-[10px] px-2 py-0.5 rounded bg-noir-elevated text-gray-400">Kein Key</span>
+        </div>
+
+        <!-- API Key Eingabe -->
+        <div class="space-y-1.5">
+          <label for="api-key-input" class="block text-xs font-medium text-gray-300">Google Gemini API-Key (lokal gespeichert)</label>
+          <div class="flex gap-2">
+            <input id="api-key-input" type="password" placeholder="AIzaSy..." class="flex-1 bg-noir-bg border border-noir-border focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono outline-none transition" />
+            <button onclick="saveApiKey()" class="px-3.5 py-2.5 rounded-xl bg-noir-elevated hover:bg-noir-border border border-noir-border text-xs font-semibold text-amber-400 active:scale-95 transition">
+              Speichern
+            </button>
+          </div>
+          <p class="text-[11px] text-gray-500">Kostenlos erhältlich im <span class="text-gray-300">Google AI Studio</span>. Verlässt dein Gerät nur für direkte API-Anfragen.</p>
+        </div>
+
+        <!-- Setting Auswahl -->
+        <div class="space-y-2">
+          <label class="block text-xs font-medium text-gray-300">Szenario / Setting wählen</label>
+          <div id="setting-grid" class="grid grid-cols-2 gap-2">
+            <button type="button" data-setting="Modernes Morddezernat" onclick="selectSetting(this)" class="setting-btn active-setting text-left p-3 rounded-xl bg-amber-500/15 border border-amber-500 text-white transition">
+              <div class="text-base mb-1">🚓</div>
+              <div class="text-xs font-bold">Modernes Dezernat</div>
+              <div class="text-[10px] text-gray-400">Forensik & Smartphones</div>
+            </button>
+            <button type="button" data-setting="1920er Film Noir" onclick="selectSetting(this)" class="setting-btn text-left p-3 rounded-xl bg-noir-bg border border-noir-border text-gray-300 hover:border-gray-600 transition">
+              <div class="text-base mb-1">🕵️</div>
+              <div class="text-xs font-bold">1920er Film Noir</div>
+              <div class="text-[10px] text-gray-400">Regen, Jazz & Intrigen</div>
+            </button>
+            <button type="button" data-setting="Cyberpunk 2088" onclick="selectSetting(this)" class="setting-btn text-left p-3 rounded-xl bg-noir-bg border border-noir-border text-gray-300 hover:border-gray-600 transition">
+              <div class="text-base mb-1">🦾</div>
+              <div class="text-xs font-bold">Cyberpunk 2088</div>
+              <div class="text-[10px] text-gray-400">Konzerne & Cyberware</div>
+            </button>
+            <button type="button" data-setting="Zufall" onclick="selectSetting(this)" class="setting-btn text-left p-3 rounded-xl bg-noir-bg border border-noir-border text-gray-300 hover:border-gray-600 transition">
+              <div class="text-base mb-1">🎲</div>
+              <div class="text-xs font-bold">Zufalls-Setting</div>
+              <div class="text-[10px] text-gray-400">Überraschungs-Epoche</div>
+            </button>
+          </div>
+        </div>
+
+        <button onclick="startNewAICase()" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-bold text-sm shadow-lg shadow-amber-500/15 active:scale-[0.99] transition flex items-center justify-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="m16.2 7.8 2.9-2.9"/><path d="M18 12h4"/><path d="m16.2 16.2 2.9 2.9"/><path d="M12 18v4"/><path d="m4.9 19.1 2.9-2.9"/><path d="M2 12h4"/><path d="m4.9 4.9 2.9 2.9"/></svg>
+          <span>Neuen KI-Fall generieren</span>
+        </button>
+      </section>
+
+      <!-- Sektion B: Sofort-Demo ohne API-Key -->
+      <section class="rounded-2xl bg-noir-card border border-noir-border p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-white">Demo-Modus (Ohne API-Key)</h3>
+          </div>
+          <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">Offline spielbar</span>
+        </div>
+        <p class="text-xs text-gray-400">Teste die App sofort mit zwei handgefertigten, voll spielbaren Kriminalfällen inklusive Verhör-Logik.</p>
+
+        <div class="space-y-2 pt-1">
+          <button onclick="startDemoCase(0)" class="w-full text-left p-3.5 rounded-xl bg-noir-bg hover:bg-noir-elevated border border-noir-border hover:border-amber-500/50 transition active:scale-[0.99] flex items-center justify-between group">
+            <div>
+              <div class="font-mono text-[10px] text-amber-400 uppercase">Fall #01 // Modernes Dezernat</div>
+              <div class="text-sm font-bold text-white group-hover:text-amber-300 transition">Letzter Applaus im Grand Hotel</div>
+              <div class="text-[11px] text-gray-400">Ein Star-Dirigent stirbt kurz vor der Premiere in seiner Suite.</div>
+            </div>
+            <span class="text-gray-500 group-hover:text-amber-400 transition pl-2">▶</span>
+          </button>
+
+          <button onclick="startDemoCase(1)" class="w-full text-left p-3.5 rounded-xl bg-noir-bg hover:bg-noir-elevated border border-noir-border hover:border-amber-500/50 transition active:scale-[0.99] flex items-center justify-between group">
+            <div>
+              <div class="font-mono text-[10px] text-amber-400 uppercase">Fall #02 // 1920er Film Noir</div>
+              <div class="text-sm font-bold text-white group-hover:text-amber-300 transition">Schatten über dem Hafenpier</div>
+              <div class="text-[11px] text-gray-400">Ein Schmugglerboss wird in seinem verriegelten Kontor erschossen.</div>
+            </div>
+            <span class="text-gray-500 group-hover:text-amber-400 transition pl-2">▶</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 2: AKTIVES ERMITTLUNGS-SPIEL (MIT BOTTOM TAB BAR)              -->
+    <!-- ===================================================================== -->
+    <div id="screen-game" class="hidden flex-1 flex flex-col overflow-hidden">
+
+      <!-- Scrollbarer Tab-Inhalt -->
+      <div class="flex-1 overflow-y-auto pb-24">
+
+        <!-- TAB 1: FALLAKTE (ÜBERSICHT & NOTIZEN) -->
+        <section id="tab-akte" class="p-4 space-y-4 fade-in">
+          <!-- Fall-Kopf -->
+          <div class="rounded-2xl bg-noir-card border border-noir-border p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span id="case-setting-tag" class="font-mono text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">Setting</span>
+              <span id="case-time-tag" class="font-mono text-[11px] text-gray-400">Tatzeit: --:--</span>
+            </div>
+            <h2 id="case-title" class="text-lg font-bold text-white leading-snug">Falltitel</h2>
+            <p id="case-summary" class="text-xs text-gray-300 leading-relaxed bg-noir-bg p-3 rounded-xl border border-noir-border/80">
+              Polizeibericht wird geladen...
+            </p>
+
+            <!-- Opfer Steckbrief -->
+            <div class="pt-1">
+              <div class="font-mono text-[10px] uppercase tracking-wider text-red-400 mb-1.5 flex items-center gap-1.5">
+                <span>✝</span><span>Opfer-Profil</span>
+              </div>
+              <div class="p-3 rounded-xl bg-red-950/20 border border-red-500/25">
+                <div id="victim-name" class="text-sm font-bold text-white">Name des Opfers</div>
+                <div id="victim-details" class="text-xs text-gray-300 mt-1 leading-relaxed">Details zum Opfer</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Gesammelte Beweise -->
+          <div class="rounded-2xl bg-noir-card border border-noir-border p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <span>Asservatenkammer (Beweise)</span>
+              </h3>
+              <span id="evidence-count" class="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">0</span>
+            </div>
+
+            <div id="evidence-list" class="space-y-2">
+              <!-- Dynamisch gefüllt -->
+            </div>
+          </div>
+
+          <!-- Persönliches Ermittler-Notizbuch -->
+          <div class="rounded-2xl bg-noir-card border border-noir-border p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="detective-notes" class="font-mono text-xs font-bold uppercase tracking-wider text-gray-300">📝 Ermittler-Notizen</label>
+              <span class="text-[10px] text-gray-500">Auto-Speicherung</span>
+            </div>
+            <textarea id="detective-notes" rows="4" oninput="saveNotes()" placeholder="Notiere dir hier Alibis, Widersprüche oder deinen Hauptverdacht..." class="w-full bg-noir-bg border border-noir-border focus:border-amber-500 rounded-xl p-3 text-xs text-gray-200 leading-relaxed outline-none transition resize-none"></textarea>
+          </div>
+        </section>
+
+        <!-- TAB 2: TATORT (UNTERSUCHEN) -->
+        <section id="tab-tatort" class="hidden p-4 space-y-4 fade-in">
+          <div class="rounded-2xl bg-noir-card border border-noir-border p-4">
+            <div class="flex items-center justify-between mb-1">
+              <h2 class="font-mono text-xs font-bold uppercase tracking-wider text-red-400">Tatort-Inspektion</h2>
+              <span id="crime-scene-progress" class="font-mono text-[11px] text-gray-400">0/4 Bereiche</span>
+            </div>
+            <p class="text-xs text-gray-400">Tippe auf einen Bereich am Tatort, um forensische Spuren und versteckte Hinweise zu sichern.</p>
+          </div>
+
+          <!-- 4 Tatort-Karten -->
+          <div id="crime-scene-grid" class="grid grid-cols-1 gap-3">
+            <!-- Dynamisch gefüllt -->
+          </div>
+
+          <!-- Eigene Untersuchungs-Aktion (KI-Modus Spezialfunktion) -->
+          <div id="custom-search-box" class="rounded-2xl bg-noir-card border border-amber-500/30 p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-amber-400">🔍 Eigene Spurensuche</h3>
+              <span id="custom-search-badge" class="font-mono text-[10px] px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">KI-Live</span>
+            </div>
+            <p class="text-[11px] text-gray-400">Du hast eine eigene Idee? Beschreibe genau, was du am Tatort überprüfen willst.</p>
+            <div class="flex gap-2">
+              <input id="custom-search-input" type="text" placeholder="z.B. Prüfe die Schuhabdrücke am Fenster..." class="flex-1 bg-noir-bg border border-noir-border focus:border-amber-500 rounded-xl px-3 py-2.5 text-xs text-white outline-none transition" />
+              <button onclick="performCustomInvestigation()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs active:scale-95 transition shrink-0">
+                Prüfen
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: VERHÖR (CHAT MIT VERDÄCHTIGEN) -->
+        <section id="tab-verhoer" class="hidden flex flex-col h-[calc(100vh-128px)] p-4 fade-in">
+          <!-- Verdächtigen-Auswahl Pills -->
+          <div id="suspect-selector" class="grid grid-cols-3 gap-2 mb-3 shrink-0">
+            <!-- Dynamisch gefüllt -->
+          </div>
+
+          <!-- Aktiver Verdächtiger Info-Karte -->
+          <div id="suspect-profile-bar" class="rounded-xl bg-noir-card border border-noir-border p-3 mb-3 shrink-0">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 id="active-suspect-name" class="text-sm font-bold text-white">Verdächtiger</h3>
+                <p id="active-suspect-role" class="text-[11px] text-amber-400 font-medium">Rolle / Beziehung</p>
+              </div>
+              <span id="active-suspect-trait" class="font-mono text-[10px] px-2 py-0.5 rounded bg-noir-elevated text-gray-300 border border-noir-border">Charakter</span>
+            </div>
+            <p id="active-suspect-alibi" class="text-[11px] text-gray-400 mt-1.5 border-t border-noir-border/60 pt-1.5">
+              <span class="text-gray-300 font-semibold">Alibi:</span> ...
+            </p>
+          </div>
+
+          <!-- Chat-Verlauf -->
+          <div id="chat-messages" class="flex-1 overflow-y-auto space-y-3 pr-1 pb-2">
+            <!-- Dynamisch gefüllt -->
+          </div>
+
+          <!-- Beweis vorhalten Drawer (ausklappbar) -->
+          <div id="present-evidence-drawer" class="hidden mb-2 p-2.5 rounded-xl bg-noir-elevated border border-amber-500/40 space-y-2 shrink-0">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[10px] uppercase tracking-wider text-amber-400 font-bold">Beweisstück auswählen & vorhalten:</span>
+              <button onclick="toggleEvidenceDrawer(false)" class="text-xs text-gray-400 hover:text-white px-1.5">✕</button>
+            </div>
+            <div id="drawer-evidence-list" class="max-h-32 overflow-y-auto space-y-1.5">
+              <!-- Dynamisch gefüllt -->
+            </div>
+          </div>
+
+          <!-- Eingabeleiste -->
+          <div class="pt-2 border-t border-noir-border flex items-center gap-2 shrink-0">
+            <button onclick="toggleEvidenceDrawer()" title="Beweis vorhalten" class="p-3 rounded-xl bg-noir-card hover:bg-noir-elevated border border-amber-500/40 text-amber-400 active:scale-95 transition shrink-0 flex items-center gap-1.5">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span class="text-[11px] font-bold hidden sm:inline">Beweis</span>
+            </button>
+            <input id="chat-input" type="text" onkeydown="if(event.key==='Enter') sendInterrogationMessage()" placeholder="Frage stellen..." class="flex-1 bg-noir-card border border-noir-border focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none transition" />
+            <button onclick="sendInterrogationMessage()" class="p-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold active:scale-95 transition shrink-0">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" x2="11" y1="2" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </div>
+        </section>
+
+        <!-- TAB 4: ANKLAGE (FALL LÖSEN) -->
+        <section id="tab-anklage" class="hidden p-4 space-y-4 fade-in">
+          <!-- Formular vor Abschluss -->
+          <div id="accusation-form" class="rounded-2xl bg-noir-card border border-red-500/30 p-4 space-y-4">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-red-500/15 border border-red-500/40 flex items-center justify-center text-red-400 shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m14 13-7.5 7.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0a2.12 2.12 0 0 1 0-3L11 10"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/><path d="m21 11-8-8"/></svg>
+              </div>
+              <div>
+                <h2 class="font-mono text-xs font-bold uppercase tracking-wider text-red-400">Haftbefehl beantragen</h2>
+                <p class="text-xs text-gray-400">Kombiniere Täter, Tatwaffe und Motiv für die finale Anklage.</p>
+              </div>
+            </div>
+
+            <div class="space-y-3 pt-1">
+              <!-- Täter -->
+              <div>
+                <label for="accuse-suspect" class="block text-xs font-semibold text-gray-300 mb-1.5">1. Wer ist der Täter?</label>
+                <select id="accuse-suspect" class="w-full bg-noir-bg border border-noir-border focus:border-red-500 rounded-xl px-3.5 py-3 text-xs text-white outline-none">
+                  <option value="">-- Verdächtigen auswählen --</option>
+                </select>
+              </div>
+
+              <!-- Tatwaffe -->
+              <div>
+                <label for="accuse-weapon" class="block text-xs font-semibold text-gray-300 mb-1.5">2. Was war die Tatwaffe / Methode?</label>
+                <select id="accuse-weapon" class="w-full bg-noir-bg border border-noir-border focus:border-red-500 rounded-xl px-3.5 py-3 text-xs text-white outline-none">
+                  <option value="">-- Tatwaffe auswählen --</option>
+                </select>
+              </div>
+
+              <!-- Motiv -->
+              <div>
+                <label for="accuse-motive" class="block text-xs font-semibold text-gray-300 mb-1.5">3. Was war das Hauptmotiv?</label>
+                <select id="accuse-motive" class="w-full bg-noir-bg border border-noir-border focus:border-red-500 rounded-xl px-3.5 py-3 text-xs text-white outline-none">
+                  <option value="">-- Motiv auswählen --</option>
+                </select>
+              </div>
+            </div>
+
+            <button onclick="submitAccusation()" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white font-bold text-sm shadow-lg shadow-red-600/20 active:scale-[0.99] transition flex items-center justify-center gap-2">
+              <span>Haftbefehl ausstellen & Fall abschließen</span>
+            </button>
+          </div>
+
+          <!-- Auswertung & Auflösung (nach Abschluss sichtbar) -->
+          <div id="resolution-card" class="hidden space-y-4 fade-in">
+            <!-- Ergebnis-Banner -->
+            <div id="result-banner" class="rounded-2xl p-5 border text-center space-y-2">
+              <div id="result-rank-badge" class="inline-block font-mono text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full">BEWERTUNG</div>
+              <h2 id="result-headline" class="text-xl font-bold text-white">Fall gelöst!</h2>
+              <p id="result-score-text" class="text-xs text-gray-300">Du hast 3 von 3 Punkten richtig kombiniert.</p>
+            </div>
+
+            <!-- Deine Wahl vs. Wahrheit -->
+            <div class="rounded-2xl bg-noir-card border border-noir-border p-4 space-y-3">
+              <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-amber-400">Ermittlungs-Abgleich</h3>
+              <div id="comparison-list" class="space-y-2 text-xs">
+                <!-- Dynamisch gefüllt -->
+              </div>
+            </div>
+
+            <!-- Vollständige Rekonstruktion -->
+            <div class="rounded-2xl bg-noir-card border border-noir-border p-4 space-y-2">
+              <h3 class="font-mono text-xs font-bold uppercase tracking-wider text-white">📁 Vollständige Fallauflösung</h3>
+              <p id="full-solution-text" class="text-xs text-gray-300 leading-relaxed whitespace-pre-line">
+                Rekonstruktion...
+              </p>
+            </div>
+
+            <button onclick="returnToMenu()" class="w-full py-3.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-sm active:scale-[0.99] transition">
+              Zurück zum Ermittlungsbüro (Neuer Fall)
+            </button>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Bottom Navigation Bar (Android Style) -->
+      <nav class="fixed bottom-0 z-30 w-full max-w-[480px] bg-noir-card/95 backdrop-blur-md border-t border-noir-border grid grid-cols-4 px-1 py-1.5">
+        <button onclick="switchTab('akte')" id="nav-akte" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-amber-400 bg-amber-500/10 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span class="text-[10px] font-semibold">Fallakte</span>
+        </button>
+
+        <button onclick="switchTab('tatort')" id="nav-tatort" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-gray-400 hover:text-gray-200 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <span class="text-[10px] font-semibold">Tatort</span>
+        </button>
+
+        <button onclick="switchTab('verhoer')" id="nav-verhoer" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-gray-400 hover:text-gray-200 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span class="text-[10px] font-semibold">Verhör</span>
+        </button>
+
+        <button onclick="switchTab('anklage')" id="nav-anklage" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-gray-400 hover:text-gray-200 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m14 13-7.5 7.5c-.83.83-2.17.83-3 0a2.12 2.12 0 0 1 0-3L11 10"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/><path d="m21 11-8-8"/></svg>
+          <span class="text-[10px] font-semibold">Anklage</span>
+        </button>
+      </nav>
+    </div>
+
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT LOGIK (STATE, DEMO-FÄLLE, GEMINI API & UI-RENDERING)        -->
+  <!-- ===================================================================== -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 0. PWA SETUP (CANVAS PNG ICONS, MANIFEST, SERVICE WORKER & INSTALL PROMPT)
+    // -------------------------------------------------------------------------
+    let deferredInstallPrompt = null;
+
+    function generateNoirIconDataUrl(size) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      // Dunkler Noir-Hintergrund
+      ctx.fillStyle = '#0f1115';
+      ctx.fillRect(0, 0, size, size);
+
+      // Subtiler radialer Schein in der Mitte
+      const grad = ctx.createRadialGradient(size * 0.5, size * 0.45, size * 0.05, size * 0.5, size * 0.5, size * 0.55);
+      grad.addColorStop(0, 'rgba(245, 158, 11, 0.22)');
+      grad.addColorStop(1, 'rgba(15, 17, 21, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+
+      // Goldener Akzentrahmen mit abgerundeten Ecken
+      const pad = Math.round(size * 0.08);
+      const r = Math.round(size * 0.16);
+      const w = size - pad * 2;
+      const h = size - pad * 2;
+
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = Math.max(3, Math.round(size * 0.025));
+      ctx.beginPath();
+      ctx.moveTo(pad + r, pad);
+      ctx.lineTo(pad + w - r, pad);
+      ctx.quadraticCurveTo(pad + w, pad, pad + w, pad + r);
+      ctx.lineTo(pad + w, pad + h - r);
+      ctx.quadraticCurveTo(pad + w, pad + h, pad + w - r, pad + h);
+      ctx.lineTo(pad + r, pad + h);
+      ctx.quadraticCurveTo(pad, pad + h, pad, pad + h - r);
+      ctx.lineTo(pad, pad + r);
+      ctx.quadraticCurveTo(pad, pad, pad + r, pad);
+      ctx.closePath();
+      ctx.stroke();
+
+      // Lupen-Kreis
+      const cx = size * 0.46;
+      const cy = size * 0.44;
+      const radius = size * 0.21;
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = Math.max(4, Math.round(size * 0.036));
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Lupen-Griff
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx + radius * 0.72, cy + radius * 0.72);
+      ctx.lineTo(size * 0.77, size * 0.77);
+      ctx.stroke();
+
+      // 'X'-Monogramm in der Lupe
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = `bold ${Math.round(size * 0.22)}px monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('X', cx, cy + size * 0.015);
+
+      return canvas.toDataURL('image/png');
+    }
+
+    function initPWA() {
+      try {
+        const icon192 = generateNoirIconDataUrl(192);
+        const icon512 = generateNoirIconDataUrl(512);
+
+        const appleIconLink = document.getElementById('apple-touch-icon-link');
+        if (appleIconLink) appleIconLink.href = icon192;
+
+        // Exakte absolute Basis-URL ermitteln, damit Blob-Manifest auf Netlify gültig bleibt
+        const baseUrl = window.location.href.split('#')[0].split('?')[0];
+        const scopeUrl = baseUrl.substring(0, baseUrl.lastIndexOf('/') + 1);
+
+        const manifestObj = {
+          name: 'AKTE X-NOIR // KI-Ermittlungsbüro',
+          short_name: 'Akte X-Noir',
+          description: 'KI-gestütztes Krimi-Ermittlungsspiel – kostenlos & werbefrei',
+          start_url: baseUrl,
+          scope: scopeUrl,
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#0f1115',
+          theme_color: '#0f1115',
+          icons: [
+            {
+              src: icon192,
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'any maskable'
+            },
+            {
+              src: icon512,
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any maskable'
+            }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.getElementById('pwa-manifest-link');
+        if (manifestLink) {
+          manifestLink.setAttribute('href', manifestUrl);
+        }
+
+        // Service Worker registrieren (falls unterstützt und HTTPS/localhost aktiv)
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+          const swCode = `
+            const CACHE_NAME = 'akte-xnoir-v1';
+            self.addEventListener('install', (event) => {
+              self.skipWaiting();
+            });
+            self.addEventListener('activate', (event) => {
+              event.waitUntil(self.clients.claim());
+            });
+            self.addEventListener('fetch', (event) => {
+              if (event.request.method !== 'GET') return;
+              event.respondWith(
+                fetch(event.request)
+                  .then((response) => {
+                    const copy = response.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+                    return response;
+                  })
+                  .catch(() => caches.match(event.request))
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {
+            // Stiller Fallback, falls Browser Blob-SW einschränkt
+          });
+        }
+      } catch (err) {
+        console.warn('PWA-Initialisierung Hinweis:', err);
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const banner = document.getElementById('pwa-install-banner');
+      if (banner) banner.classList.remove('hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      const banner = document.getElementById('pwa-install-banner');
+      if (banner) banner.classList.add('hidden');
+      showToast('AKTE X-NOIR wurde erfolgreich installiert!', 'success');
+    });
+
+    async function triggerPwaInstall() {
+      if (!deferredInstallPrompt) {
+        showToast('Tippe in Chrome oben rechts auf (⋮) → „App installieren“.', 'info');
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        document.getElementById('pwa-install-banner')?.classList.add('hidden');
+      }
+      deferredInstallPrompt = null;
+    }
+
+    // -------------------------------------------------------------------------
+    // 1. ZUSTANDSVERWALTUNG (STATE) & KONSTANTEN
+    // -------------------------------------------------------------------------
+    const STORAGE_KEY_API = 'xnoir_gemini_api_key';
+    const STORAGE_KEY_CASE = 'xnoir_active_case_v1';
+
+    let selectedSetting = 'Modernes Morddezernat';
+    let currentGame = null; // Enthält Falldaten, gesammelte Beweise, Chatverläufe, Notizen, Status
+
+    // -------------------------------------------------------------------------
+    // 2. ZWEI VOLLSTÄNDIGE DEMO-FÄLLE (OFFLINE SPIELBAR OHNE API-KEY)
+    // -------------------------------------------------------------------------
+    const DEMO_CASES = [
+      {
+        id: 'demo-1',
+        isDemo: true,
+        setting: 'Modernes Morddezernat',
+        title: 'Letzter Applaus im Grand Hotel',
+        timeOfCrime: '21:45 Uhr',
+        summary: 'Der weltberühmte Star-Dirigent Julian Vance (54) wurde kurz vor dem Galakonzert tot in seiner verschlossenen VIP-Suite im Grand Hotel aufgefunden. Der Notarzt stellte eine akute Vergiftung fest. Die Suite war von innen mit der Sicherheitskette gesichert – doch das Balkonfenster stand einen Spalt offen.',
+        victim: {
+          name: 'Julian Vance (54)',
+          details: 'Exzentrischer Chefdirigent der Philharmonie. Bekannt für gnadenlose Perfektion und erpresserische Machtspiele hinter den Kulissen.'
+        },
+        crimeSceneSpots: [
+          {
+            id: 'spot-1',
+            name: 'Champagner-Kühler & Glas',
+            icon: '🥂',
+            hint: 'Ein halbvolles Kristallglas auf dem Beistelltisch.',
+            findingTitle: 'Bittermandel-Rückstand im Kristallglas',
+            findingDetail: 'Am Boden des Champagnerglases befindet sich ein feiner weißer Film. Der Schnelltest schlägt auf Kaliumcyanid an. Auf dem Glasrand sind nur Vances Fingerabdrücke, aber auf der Zange für die Eiswürfel finden sich fremde Latex-Abriebe.',
+            isClue: true
+          },
+          {
+            id: 'spot-2',
+            name: 'Schreibtisch & Notenpult',
+            icon: '🎼',
+            hint: 'Aufgeschlagene Partitur und ein zerrissener Brief.',
+            findingTitle: 'Zerrissener Erpressungsbrief',
+            findingDetail: 'Im Papierkorb unter dem Pult liegen Schnipsel eines Briefes an Elena Rostova: „Entweder du überschreibst mir die Rechte an deiner Symphonie, oder die Musikwelt erfährt von deinem Plagiat.“',
+            isClue: true
+          },
+          {
+            id: 'spot-3',
+            name: 'Smartphone des Opfers',
+            icon: '📱',
+            hint: 'Liegt entsperrt neben dem Sessel.',
+            findingTitle: 'Sprachnachricht von 21:38 Uhr',
+            findingDetail: 'Eine letzte ausgehende Nachricht an Manager Marcus Thorne: „Marcus, ich habe die Zahlen der Tournee-Kasse geprüft. Es fehlen 400.000 Euro. Wenn du mir das bis morgen nicht erklärst, gehe ich zur Staatsanwaltschaft.“',
+            isClue: true
+          },
+          {
+            id: 'spot-4',
+            name: 'Balkon & Brüstung',
+            icon: '🌃',
+            hint: 'Verbindet die VIP-Suite mit dem Nachbarbalkon.',
+            findingTitle: 'Feuchter Schuhabdruck & Zigarrenasche',
+            findingDetail: 'Auf dem regennassen Balkonboden führt ein einzelner Schuhabdruck (Größe 43) vom Nachbarzimmer herüber. Daneben liegt ein noch feuchtes Einweg-Latexhandschuh-Stückchen.',
+            isClue: true
+          }
+        ],
+        suspects: [
+          {
+            id: 's1',
+            name: 'Elena Rostova',
+            role: 'Erste Violinistin (32)',
+            trait: 'Beherrscht & stolz',
+            alibi: 'War ab 21:30 Uhr im Probenraum im Erdgeschoss und spielte sich ein.',
+            secret: 'Julian wollte sie erpressen, aber sie hatte die Tat nicht begangen. Sie hat Schuhgröße 38 und trägt nie Handschuhe.',
+            isKiller: false,
+            responses: {
+              default: 'Julian war ein Tyrann, das weiß jeder im Orchester. Aber ich habe meine Hände für meine Violine – ich würde mir niemals die Finger an einem Mörder schmutzig machen.',
+              'spot-2': 'Ja, er hat mich mit diesem lächerlichen Plagiatsvorwurf unter Druck gesetzt! Ich wollte ihm morgen früh vor allen die Stirn bieten. Warum sollte ich ihn umbringen, bevor ich meinen Namen reinwaschen kann?',
+              'spot-1': 'Cyanid? Wie geschmacklos. Ich trinke vor Auftritten keinen Tropfen Alkohol und war ab 21:30 Uhr unten im Probenraum – der Hausmeister hat mich gesehen.',
+              'spot-4': 'Schuhgröße 43? Sehen Sie sich meine Füße an, Kommissar. Ich trage Größe 38.'
+            }
+          },
+          {
+            id: 's2',
+            name: 'Marcus Thorne',
+            role: 'Langjähriger Manager (48)',
+            trait: 'Nervös & berechnend',
+            alibi: 'Bewohnte das Nachbarzimmer (Suite 402) und telefonierte angeblich ab 21:35 Uhr.',
+            secret: 'Er hat 400.000 € aus der Tourneekasse veruntreut. Als Julian die Sprachnachricht schickte, stieg Marcus über den Balkon in die Suite ein, zog sich Latexhandschuhe an und gab Cyanid in die Eiswürfel.',
+            isKiller: true,
+            responses: {
+              default: 'Das ist eine Katastrophe für die gesamte Welttournee! Julian war wie ein Bruder für mich. Ich saß nebenan in Suite 402 und habe Telefonate geführt.',
+              'spot-3': '(Schluckt schwer) Diese... diese Sprachnachricht war ein Missverständnis! Es ging nur um eine interne Umstrukturierung der Konten. Deswegen bringt man doch niemanden um!',
+              'spot-4': '(Starrt ungläubig auf den Bericht) Ein Abdruck vom Nachbarbalkon? Ich... ich habe dort draußen nur eine Zigarre geraucht! Dass ich Schuhgröße 43 habe, ist reiner Zufall!',
+              'spot-1': 'Latexhandschuhe? In meiner Reisetasche habe ich zwar welche wegen meiner Allergie gegen Hotel-Reiniger, aber ich war nicht in Julians Zimmer! Fragen Sie die Rezeption!'
+            }
+          },
+          {
+            id: 's3',
+            name: 'Lukas Weber',
+            role: 'Zimmerservice-Kellner (24)',
+            trait: 'Schüchtern & hektisch',
+            alibi: 'Brachte um 21:20 Uhr den Champagner und ging danach in die Küche.',
+            secret: 'Er hatte den Champagner serviert, aber Julian lebte da noch und sprach um 21:38 Uhr noch eine Sprachnachricht ein.',
+            isKiller: false,
+            responses: {
+              default: 'Ich schwöre, Herr Vance lebte noch, als ich um 21:20 Uhr den Eiskübel abgestellt habe! Er hat mich sogar noch angeschnauzt, weil die Gläser nicht poliert genug waren.',
+              'spot-1': 'Ich benutze beim Servieren immer Baumwollhandschuhe, niemals Latex! Außerdem hat Herr Vance doch um 21:38 Uhr noch telefoniert – da war ich längst unten in der Spülküche.',
+              'spot-3': 'Sehen Sie! 21:38 Uhr! Da war ich seit fast zwanzig Minuten wieder bei den Kollegen in der Küche!'
+            }
+          }
+        ],
+        weapons: [
+          'Kaliumcyanid im Champagnerglas',
+          'Vergiftete Violinensaite',
+          'Erstickung mit einem Kissen',
+          'Überdosis Schlaftabletten'
+        ],
+        trueWeapon: 'Kaliumcyanid im Champagnerglas',
+        motives: [
+          'Vertuschung von 400.000 € Unterschlagung',
+          'Rache wegen eines Plagiatsvorwurfs',
+          'Wut über schlechte Trinkgelder und Demütigung',
+          'Eifersucht wegen einer geheimen Affäre'
+        ],
+        trueMotive: 'Vertuschung von 400.000 € Unterschlagung',
+        resolution: 'Manager Marcus Thorne (48) hatte 400.000 Euro aus der Tourneekasse veruntreut. Als Julian Vance ihn um 21:38 Uhr per Sprachnachricht mit den fehlenden Geldern konfrontierte und mit der Staatsanwaltschaft drohte, handelte Thorne panisch. Er nutzte seinen Balkon in der Nachbarsuite 402 (Schuhgröße 43), stieg durch das offene Fenster in Vances Suite ein und mischte mit Latexhandschuhen Kaliumcyanid in das Champagnerglas.'
+      },
+      {
+        id: 'demo-2',
+        isDemo: true,
+        setting: '1920er Film Noir',
+        title: 'Schatten über dem Hafenpier',
+        timeOfCrime: '23:15 Uhr',
+        summary: 'In einer verregneten Novembernacht 1928 wird der berüchtigte Hafenbaron Arthur Sterling tot in seinem Kontor am Pier 9 aufgefunden. Ein einziger Schuss aus nächster Nähe traf ihn in die Brust. Im Aschenbecher glimmt noch eine teure Import-Zigarette.',
+        victim: {
+          name: 'Arthur Sterling (49)',
+          details: 'Besitzer der Sterling-Reederei und Kopf des illegalen Alkoholschmuggels am Hafen. Hatte viele Feinde und noch mehr Schulden.'
+        },
+        crimeSceneSpots: [
+          {
+            id: 'spot-1',
+            name: 'Der Mahagoni-Schreibtisch',
+            icon: '🖋️',
+            hint: 'Ein offenes Hauptbuch und ein umgekippter Whiskey-Tumbler.',
+            findingTitle: 'Gefälschtes Frachtmanifest',
+            findingDetail: 'Im Hauptbuch sind drei Schiffsladungen von Kapitän Vance als „Sturmverlust“ verbucht – doch mit roter Tinte steht daneben: „Vance verkauft meine Ware heimlich an die Konkurrenz. Morgen fliegt er auf.“',
+            isClue: true
+          },
+          {
+            id: 'spot-2',
+            name: 'Aschenbecher & Teppich',
+            icon: '🚬',
+            hint: 'Ein silberner Aschenbecher mit Lippenstiftspuren.',
+            findingTitle: 'Parfümierter Zigarettenstummel',
+            findingDetail: 'Im Aschenbecher liegt eine halbgerauchte ägyptische Zigarette mit dunkelrotem Lippenstift – die Marke von Nachtclubsängerin Evelyn Rose. Daneben liegt ein abgerissener Messingknopf einer Kapitänsuniform.',
+            isClue: true
+          },
+          {
+            id: 'spot-3',
+            name: 'Der Wandtresor',
+            icon: '🔐',
+            hint: 'Die schwere Stahltür steht unbeschädigt offen.',
+            findingTitle: 'Leerer Schuldschein-Umschlag',
+            findingDetail: 'Der Tresor wurde nicht aufgebrochen, sondern mit der richtigen Kombination geöffnet. Ein Umschlag mit der Aufschrift „Spielschulden Buchhalter Miller“ ist leer, aber ein Bündel Bargeld über 10.000 Dollar liegt noch unberührt daneben.',
+            isClue: true
+          },
+          {
+            id: 'spot-4',
+            name: 'Die Schmauchspuren am Opfer',
+            icon: '🔫',
+            hint: 'Einschussloch im maßgeschneiderten Anzug.',
+            findingTitle: 'Kaliber .38 aus linker Hand',
+            findingDetail: 'Der Einschusswinkel zeigt, dass der Schütze direkt vor dem Schreibtisch stand und die Waffe (Kaliber .38) mit der linken Hand abfeuerte.',
+            isClue: true
+          }
+        ],
+        suspects: [
+          {
+            id: 's1',
+            name: 'Evelyn Rose',
+            role: 'Sängerin im „Blue Moon“ (27)',
+            trait: 'Kühl & geheimnisvoll',
+            alibi: 'Stand um 23:15 Uhr auf der Bühne des Clubs „Blue Moon“.',
+            secret: 'Sie war um 22:30 Uhr bei Sterling, um ihre Liebesbriefe zurückzufordern, ging aber wieder rechtzeitig zu ihrem Auftritt.',
+            isKiller: false,
+            responses: {
+              default: 'Arthur war ein Mistkerl, aber ein großzügiger. Um 23:15 Uhr stand ich im Scheinwerferlicht des Blue Moon vor zweihundert Gästen, Detective.',
+              'spot-2': 'Ja, das ist mein Lippenstift. Ich war um halb elf kurz bei ihm, um eine private Angelegenheit zu klären. Als ich ging, lebte er noch – und rauchte allein weiter.',
+              'spot-4': 'Ich habe noch nie in meinem Leben eine Pistole angefasst, geschweige denn mit der linken Hand geschossen.'
+            }
+          },
+          {
+            id: 's2',
+            name: 'Kapitän Jack Vance',
+            role: 'Frachtkapitän der „MS Stella“ (44)',
+            trait: 'Aufbrausend & hartgesotten',
+            alibi: 'Behauptet, er habe den ganzen Abend in der Hafenkneipe „Anker“ getrunken.',
+            secret: 'Sterling wollte ihn wegen des geschmuggelten Alkohols ans Messer liefern. Vance kam um 23:15 Uhr ins Kontor, geriet ins Handgemenge (verlor seinen Messingknopf) und erschoss Sterling als Linkshänder mit seinem .38er Revolver.',
+            isKiller: true,
+            responses: {
+              default: 'Ich fahre Arthurs Schiffe seit zehn Jahren! Warum sollte ich die Hand beißen, die mich füttert? Ich war im „Anker“ und habe Rum getrunken.',
+              'spot-1': '(Ballt die linke Faust) Dieses Hauptbuch ist eine Lüge! Arthur wollte mich als Sündenbock für den Zoll hinstellen, nachdem ich jahrelang meinen Kopf für ihn hingehalten habe!',
+              'spot-2': '(Schaut nervös auf seine Uniformjacke) Ein Messingknopf? Die Dinger fallen auf See ständig ab! Das beweist gar nichts, Detective!',
+              'spot-4': 'Jeder am Hafen weiß, dass ich Linkshänder bin, na und? Haben Sie meinen Revolver? Nein? Dann haben Sie auch keinen Fall!'
+            }
+          },
+          {
+            id: 's3',
+            name: 'Walter Miller',
+            role: 'Sterlings Buchhalter (52)',
+            trait: 'Ängstlich & unterwürfig',
+            alibi: 'War nach eigenen Angaben ab 22:00 Uhr zu Hause bei seiner kranken Frau.',
+            secret: 'Er kannte die Tresorkombination und schlich sich nach dem Schuss ins Kontor, um seine eigenen Schuldscheine aus dem offenen Tresor zu stehlen, ließ aber das Bargeld liegen.',
+            isKiller: false,
+            responses: {
+              default: 'Um Himmels willen, ich bin Buchhalter, kein Killer! Ich könnte nicht einmal eine Waffe halten, ohne zu zittern.',
+              'spot-3': '(Bricht in Tränen aus) Okay, ich gestehe! Ich bin um 23:30 Uhr noch einmal zurückgekommen, um meine Schuldscheine aus dem Tresor zu holen. Aber da lag Mr. Sterling schon tot am Boden! Ich schwöre es!'
+            }
+          }
+        ],
+        weapons: [
+          'Revolver Kaliber .38 (Linkshänder)',
+          'Schwerer Kristall-Aschenbecher',
+          'Stilett-Messer aus dem Hafen',
+          'Vergifteter Bourbon-Whiskey'
+        ],
+        trueWeapon: 'Revolver Kaliber .38 (Linkshänder)',
+        motives: [
+          'Angst vor Enttarnung wegen gestohlener Schmugglerware',
+          'Vernichtung von hohen Spielschulden im Tresor',
+          'Beendigung einer unglücklichen Liebesaffäre',
+          'Raub von 10.000 Dollar Bargeld'
+        ],
+        trueMotive: 'Angst vor Enttarnung wegen gestohlener Schmugglerware',
+        resolution: 'Kapitän Jack Vance (44) hatte heimlich Schmugglerware auf eigene Rechnung verkauft. Als Arthur Sterling dies im Hauptbuch entdeckte und ihn am nächsten Tag auffliegen lassen wollte, stellte Vance ihn um 23:15 Uhr im Kontor zur Rede. Im Gerangel riss ein Messingknopf seiner Uniform ab, bevor der linkshändige Kapitän seinen .38er Revolver zog und Sterling erschoss. Buchhalter Miller nutzte später nur das Chaos, um seine Schuldscheine aus dem Tresor zu holen.'
+      }
+    ];
+
+    // -------------------------------------------------------------------------
+    // 3. INITIALISIERUNG & LOCALSTORAGE HELPER
+    // -------------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      // PWA-Icons, Manifest & Service Worker initialisieren
+      initPWA();
+
+      // Gespeicherten API-Key laden
+      const savedKey = localStorage.getItem(STORAGE_KEY_API);
+      if (savedKey) {
+        document.getElementById('api-key-input').value = savedKey;
+        updateKeyBadge(true);
+      }
+
+      // Prüfen, ob ein laufender Fall gespeichert ist
+      checkSavedCase();
+    });
+
+    function updateKeyBadge(hasKey) {
+      const badge = document.getElementById('key-status-badge');
+      if (hasKey) {
+        badge.textContent = 'Key aktiv ✓';
+        badge.className = 'font-mono text-[10px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+      } else {
+        badge.textContent = 'Kein Key';
+        badge.className = 'font-mono text-[10px] px-2 py-0.5 rounded bg-noir-elevated text-gray-400';
+      }
+    }
+
+    function saveApiKey() {
+      const input = document.getElementById('api-key-input').value.trim();
+      if (!input) {
+        localStorage.removeItem(STORAGE_KEY_API);
+        updateKeyBadge(false);
+        showToast('API-Key entfernt.', 'info');
+        return;
+      }
+      localStorage.setItem(STORAGE_KEY_API, input);
+      updateKeyBadge(true);
+      showToast('Gemini API-Key sicher auf diesem Gerät gespeichert.', 'success');
+    }
+
+    function selectSetting(btn) {
+      document.querySelectorAll('.setting-btn').forEach(b => {
+        b.classList.remove('active-setting', 'bg-amber-500/15', 'border-amber-500', 'text-white');
+        b.classList.add('bg-noir-bg', 'border-noir-border', 'text-gray-300');
+      });
+      btn.classList.remove('bg-noir-bg', 'border-noir-border', 'text-gray-300');
+      btn.classList.add('active-setting', 'bg-amber-500/15', 'border-amber-500', 'text-white');
+      selectedSetting = btn.getAttribute('data-setting');
+    }
+
+    function checkSavedCase() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_CASE);
+        const card = document.getElementById('resume-card');
+        if (!raw) {
+          card.classList.add('hidden');
+          return;
+        }
+        const saved = JSON.parse(raw);
+        if (saved && saved.caseData) {
+          document.getElementById('resume-case-title').textContent = saved.caseData.title;
+          const evCount = saved.collectedEvidence ? saved.collectedEvidence.length : 0;
+          document.getElementById('resume-case-meta').textContent = `${saved.caseData.setting} • ${evCount} Beweise gesichert`;
+          card.classList.remove('hidden');
+        }
+      } catch (e) {
+        console.error('Fehler beim Lesen des Spielstands:', e);
+      }
+    }
+
+    function saveGameState() {
+      if (!currentGame) return;
+      try {
+        localStorage.setItem(STORAGE_KEY_CASE, JSON.stringify(currentGame));
+      } catch (e) {
+        console.error('Fehler beim Speichern:', e);
+      }
+    }
+
+    function resumeSavedCase() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_CASE);
+        if (!raw) return;
+        currentGame = JSON.parse(raw);
+        enterGameScreen();
+        showToast('Ermittlung wiederhergestellt.', 'info');
+      } catch (e) {
+        showToast('Spielstand konnte nicht geladen werden.', 'error');
+      }
+    }
+
+    function deleteSavedCase() {
+      localStorage.removeItem(STORAGE_KEY_CASE);
+      checkSavedCase();
+      showToast('Gespeicherter Spielstand gelöscht.', 'info');
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. TOAST & LOADING UI (KEIN ALERT())
+    // -------------------------------------------------------------------------
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      let colors = 'bg-noir-elevated border-noir-border text-gray-100';
+      if (type === 'success') colors = 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200';
+      if (type === 'error') colors = 'bg-red-950/95 border-red-500/50 text-red-200';
+      if (type === 'evidence') colors = 'bg-amber-950/95 border-amber-500/60 text-amber-200';
+
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-medium backdrop-blur-md fade-in ${colors}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function setLoading(isLoading, title = 'Bitte warten...', desc = 'Die KI verarbeitet deine Anfrage.') {
+      const overlay = document.getElementById('loading-overlay');
+      if (isLoading) {
+        document.getElementById('loading-title').textContent = title;
+        document.getElementById('loading-desc').textContent = desc;
+        overlay.classList.remove('hidden');
+      } else {
+        overlay.classList.add('hidden');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. GEMINI API INTEGRATION (MIT EXPONENTIAL BACKOFF & FALLBACK)
+    // -------------------------------------------------------------------------
+    async function callGeminiAPI(payload, useSearch = false) {
+      const apiKey = (document.getElementById('api-key-input').value || localStorage.getItem(STORAGE_KEY_API) || '').trim();
+      if (!apiKey) {
+        throw new Error('Bitte gib zuerst deinen kostenlosen Google Gemini API-Key ein oder nutze den Demo-Modus.');
+      }
+
+      // Modelle in Prioritätsreihenfolge (2.5-flash wie gewünscht mit Fallback)
+      const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+      let lastError = null;
+
+      for (const model of models) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            const response = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+              const errData = await response.json().catch(() => ({}));
+              const errMsg = errData?.error?.message || `HTTP Fehler ${response.status}`;
+              // Bei 404 (Modell nicht gefunden) direkt nächstes Modell testen
+              if (response.status === 404) {
+                lastError = new Error(errMsg);
+                break;
+              }
+              // Bei Rate Limit (429) oder Serverfehler (5xx) Backoff
+              if (response.status === 429 || response.status >= 500) {
+                lastError = new Error(errMsg);
+                await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
+                continue;
+              }
+              throw new Error(errMsg);
+            }
+
+            const result = await response.json();
+            const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!text) {
+              throw new Error('Leere Antwort von der Gemini API erhalten.');
+            }
+            return text;
+          } catch (err) {
+            lastError = err;
+            if (attempt < 2) {
+              await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
+            }
+          }
+        }
+      }
+      throw lastError || new Error('Verbindung zur Gemini API fehlgeschlagen.');
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. NEUES SPIEL STARTEN (KI-MODUS & DEMO-MODUS)
+    // -------------------------------------------------------------------------
+    function startDemoCase(index) {
+      const template = JSON.parse(JSON.stringify(DEMO_CASES[index]));
+      initNewGameSession(template);
+      showToast(`Demo-Fall gestartet: ${template.title}`, 'success');
+    }
+
+    async function startNewAICase() {
+      const apiKey = (document.getElementById('api-key-input').value || localStorage.getItem(STORAGE_KEY_API) || '').trim();
+      if (!apiKey) {
+        showToast('Kein API-Key gefunden! Bitte Key eingeben oder unten den Demo-Modus testen.', 'error');
+        document.getElementById('api-key-input').focus();
+        return;
+      }
+
+      // Zufalls-Setting auflösen
+      let chosenSetting = selectedSetting;
+      if (chosenSetting === 'Zufall') {
+        const pool = [
+          'Modernes Morddezernat',
+          '1920er Film Noir',
+          'Cyberpunk 2088',
+          'Viktorianisches London 1895',
+          'Alpen-Luxushotel im Schneesturm',
+          'Raumstation im Orbit 2140'
+        ];
+        chosenSetting = pool[Math.floor(Math.random() * pool.length)];
+      }
+
+      setLoading(true, 'Generiere Kriminalfall...', `Setting: ${chosenSetting}. Die KI entwirft Tatort, Verdächtige und Beweiskette...`);
+
+      const systemPrompt = `Du bist ein meisterhafter Krimi-Autor und Game-Designer. Erstelle einen logisch absolut konsistenten, spannenden und lösbaren Kriminalfall auf Deutsch für ein Detektivspiel.
+WICHTIGE REGELN FÜR DIE LOGIK:
+1. Genau EINE der 3 verdächtigen Personen ist der wahre Täter (isKiller: true), die anderen beiden haben isKiller: false (dürfen aber eigene kleine Geheimnisse haben, um falsche Fährten zu legen).
+2. Die Hinweise an den 4 Tatort-Bereichen müssen eindeutig auf die wahre Tatwaffe, das wahre Motiv und den wahren Täter schließen lassen (z.B. durch Widersprüche zum Alibi des Täters).
+3. "trueWeapon" muss exakt einem der 4 Einträge in "weapons" entsprechen.
+4. "trueMotive" muss exakt einem der 4 Einträge in "motives" entsprechen.
+5. Schreibe atmosphärisch, präzise und auf Deutsch.`;
+
+      const userPrompt = `Generiere jetzt einen komplett neuen Kriminalfall im Setting "${chosenSetting}".`;
+
+      const payload = {
+        contents: [{ parts: [{ text: userPrompt }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              title: { type: 'STRING' },
+              setting: { type: 'STRING' },
+              timeOfCrime: { type: 'STRING' },
+              summary: { type: 'STRING' },
+              victim: {
+                type: 'OBJECT',
+                properties: {
+                  name: { type: 'STRING' },
+                  details: { type: 'STRING' }
+                },
+                required: ['name', 'details']
+              },
+              crimeSceneSpots: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    id: { type: 'STRING' },
+                    name: { type: 'STRING' },
+                    icon: { type: 'STRING' },
+                    hint: { type: 'STRING' },
+                    findingTitle: { type: 'STRING' },
+                    findingDetail: { type: 'STRING' }
+                  },
+                  required: ['id', 'name', 'icon', 'hint', 'findingTitle', 'findingDetail']
+                }
+              },
+              suspects: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    id: { type: 'STRING' },
+                    name: { type: 'STRING' },
+                    role: { type: 'STRING' },
+                    trait: { type: 'STRING' },
+                    alibi: { type: 'STRING' },
+                    secret: { type: 'STRING' },
+                    isKiller: { type: 'BOOLEAN' }
+                  },
+                  required: ['id', 'name', 'role', 'trait', 'alibi', 'secret', 'isKiller']
+                }
+              },
+              weapons: { type: 'ARRAY', items: { type: 'STRING' } },
+              trueWeapon: { type: 'STRING' },
+              motives: { type: 'ARRAY', items: { type: 'STRING' } },
+              trueMotive: { type: 'STRING' },
+              resolution: { type: 'STRING' }
+            },
+            required: [
+              'title', 'setting', 'timeOfCrime', 'summary', 'victim',
+              'crimeSceneSpots', 'suspects', 'weapons', 'trueWeapon',
+              'motives', 'trueMotive', 'resolution'
+            ]
+          }
+        }
+      };
+
+      try {
+        const jsonText = await callGeminiAPI(payload);
+        const generatedCase = JSON.parse(jsonText);
+        generatedCase.isDemo = false;
+
+        // Sicherstellen, dass IDs sauber vergeben sind
+        generatedCase.crimeSceneSpots.forEach((s, idx) => { if (!s.id) s.id = `spot-${idx + 1}`; });
+        generatedCase.suspects.forEach((s, idx) => { if (!s.id) s.id = `s${idx + 1}`; });
+
+        initNewGameSession(generatedCase);
+        showToast('Neuer KI-Fall erfolgreich generiert!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast(`KI-Fehler: ${err.message}`, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function initNewGameSession(caseData) {
+      const initialChats = {};
+      caseData.suspects.forEach(s => {
+        initialChats[s.id] = [
+          {
+            sender: 'suspect',
+            text: `Guten Tag, Detective. Ich bin ${s.name} (${s.role}). Was wollen Sie wissen?`
+          }
+        ];
+      });
+
+      currentGame = {
+        caseData,
+        inspectedSpotIds: [],
+        collectedEvidence: [], // { id, title, detail, source }
+        chats: initialChats,
+        activeSuspectId: caseData.suspects[0].id,
+        notes: '',
+        solved: false,
+        accusationResult: null
+      };
+
+      saveGameState();
+      enterGameScreen();
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. NAVIGATION & SCREEN RENDERING
+    // -------------------------------------------------------------------------
+    function enterGameScreen() {
+      document.getElementById('screen-start').classList.add('hidden');
+      document.getElementById('screen-game').classList.remove('hidden');
+      document.getElementById('btn-home').classList.remove('hidden');
+
+      const badge = document.getElementById('mode-badge');
+      badge.classList.remove('hidden');
+      if (currentGame.caseData.isDemo) {
+        badge.textContent = 'DEMO';
+        badge.className = 'font-mono text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400';
+      } else {
+        badge.textContent = 'GEMINI KI';
+        badge.className = 'font-mono text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400';
+      }
+
+      document.getElementById('header-subtitle').textContent = currentGame.caseData.title;
+
+      renderAllGameViews();
+      switchTab('akte');
+    }
+
+    function returnToMenu() {
+      document.getElementById('screen-game').classList.add('hidden');
+      document.getElementById('screen-start').classList.remove('hidden');
+      document.getElementById('btn-home').classList.add('hidden');
+      document.getElementById('mode-badge').classList.add('hidden');
+      document.getElementById('header-subtitle').textContent = 'KI-Ermittlungsbüro // Bereit';
+      checkSavedCase();
+    }
+
+    function switchTab(tabName) {
+      const tabs = ['akte', 'tatort', 'verhoer', 'anklage'];
+      tabs.forEach(t => {
+        const el = document.getElementById(`tab-${t}`);
+        const nav = document.getElementById(`nav-${t}`);
+        if (t === tabName) {
+          el.classList.remove('hidden');
+          nav.classList.remove('text-gray-400', 'hover:text-gray-200');
+          nav.classList.add('text-amber-400', 'bg-amber-500/10');
+        } else {
+          el.classList.add('hidden');
+          nav.classList.add('text-gray-400', 'hover:text-gray-200');
+          nav.classList.remove('text-amber-400', 'bg-amber-500/10');
+        }
+      });
+
+      if (tabName === 'verhoer') {
+        scrollChatToBottom();
+      }
+    }
+
+    function renderAllGameViews() {
+      renderCaseFileTab();
+      renderCrimeSceneTab();
+      renderInterrogationTab();
+      renderAccusationTab();
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. TAB 1: FALLAKTE & BEWEISE
+    // -------------------------------------------------------------------------
+    function renderCaseFileTab() {
+      const c = currentGame.caseData;
+      document.getElementById('case-setting-tag').textContent = c.setting;
+      document.getElementById('case-time-tag').textContent = `Tatzeit: ${c.timeOfCrime}`;
+      document.getElementById('case-title').textContent = c.title;
+      document.getElementById('case-summary').textContent = c.summary;
+      document.getElementById('victim-name').textContent = c.victim.name;
+      document.getElementById('victim-details').textContent = c.victim.details;
+
+      // Notizen
+      document.getElementById('detective-notes').value = currentGame.notes || '';
+
+      // Beweisliste
+      const listEl = document.getElementById('evidence-list');
+      const countEl = document.getElementById('evidence-count');
+      countEl.textContent = currentGame.collectedEvidence.length;
+
+      if (currentGame.collectedEvidence.length === 0) {
+        listEl.innerHTML = `
+          <div class="p-4 rounded-xl bg-noir-bg border border-dashed border-noir-border text-center text-xs text-gray-500">
+            Noch keine Beweise gesichert. Wechsle unten zum Tab <span class="text-amber-400 font-semibold">Tatort</span>, um Spuren zu untersuchen!
+          </div>`;
+        return;
+      }
+
+      listEl.innerHTML = currentGame.collectedEvidence.map((ev, index) => `
+        <div class="p-3 rounded-xl bg-noir-bg border border-amber-500/25 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-[10px] text-amber-400 font-bold uppercase">Beweis #0${index + 1} • ${escapeHtml(ev.source)}</span>
+          </div>
+          <div class="text-xs font-bold text-white">${escapeHtml(ev.title)}</div>
+          <p class="text-[11px] text-gray-300 leading-relaxed">${escapeHtml(ev.detail)}</p>
+        </div>
+      `).join('');
+    }
+
+    function saveNotes() {
+      if (!currentGame) return;
+      currentGame.notes = document.getElementById('detective-notes').value;
+      saveGameState();
+    }
+
+    function addEvidenceIfNew(id, title, detail, source) {
+      const exists = currentGame.collectedEvidence.some(e => e.id === id);
+      if (!exists) {
+        currentGame.collectedEvidence.push({ id, title, detail, source });
+        saveGameState();
+        renderCaseFileTab();
+        showToast(`Neuer Beweis gesichert: ${title}`, 'evidence');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. TAB 2: TATORT UNTERSUCHEN
+    // -------------------------------------------------------------------------
+    function renderCrimeSceneTab() {
+      const spots = currentGame.caseData.crimeSceneSpots;
+      const inspected = currentGame.inspectedSpotIds;
+
+      document.getElementById('crime-scene-progress').textContent = `${inspected.length}/${spots.length} Bereiche untersucht`;
+
+      const badge = document.getElementById('custom-search-badge');
+      if (currentGame.caseData.isDemo) {
+        badge.textContent = 'Demo-Hinweis';
+      } else {
+        badge.textContent = 'KI-Live';
+      }
+
+      const grid = document.getElementById('crime-scene-grid');
+      grid.innerHTML = spots.map(spot => {
+        const isDone = inspected.includes(spot.id);
+        return `
+          <div onclick="inspectSpot('${spot.id}')" class="cursor-pointer rounded-2xl p-4 border transition active:scale-[0.99] ${
+            isDone
+              ? 'bg-noir-card border-amber-500/40'
+              : 'bg-noir-card hover:bg-noir-elevated border-noir-border'
+          }">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-noir-bg border border-noir-border flex items-center justify-center text-xl shrink-0">
+                  ${escapeHtml(spot.icon || '🔍')}
+                </div>
+                <div>
+                  <h3 class="text-sm font-bold text-white">${escapeHtml(spot.name)}</h3>
+                  <p class="text-[11px] text-gray-400">${escapeHtml(spot.hint)}</p>
+                </div>
+              </div>
+              <span class="font-mono text-[10px] px-2 py-0.5 rounded-full shrink-0 ${
+                isDone
+                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                  : 'bg-noir-bg text-gray-400 border border-noir-border'
+              }">
+                ${isDone ? 'Untersucht ✓' : 'Untersuchen'}
+              </span>
+            </div>
+
+            ${isDone ? `
+              <div class="mt-3 pt-3 border-t border-noir-border/80 space-y-1 fade-in">
+                <div class="font-mono text-[10px] uppercase tracking-wider text-amber-400 font-bold">Fund: ${escapeHtml(spot.findingTitle)}</div>
+                <p class="text-xs text-gray-200 leading-relaxed">${escapeHtml(spot.findingDetail)}</p>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function inspectSpot(spotId) {
+      const spot = currentGame.caseData.crimeSceneSpots.find(s => s.id === spotId);
+      if (!spot) return;
+
+      if (!currentGame.inspectedSpotIds.includes(spotId)) {
+        currentGame.inspectedSpotIds.push(spotId);
+        addEvidenceIfNew(spot.id, spot.findingTitle, spot.findingDetail, `Tatort: ${spot.name}`);
+        saveGameState();
+        renderCrimeSceneTab();
+      } else {
+        showToast('Dieser Bereich wurde bereits vollständig untersucht.', 'info');
+      }
+    }
+
+    async function performCustomInvestigation() {
+      const inputEl = document.getElementById('custom-search-input');
+      const query = inputEl.value.trim();
+      if (!query) return;
+
+      if (currentGame.caseData.isDemo) {
+        showToast('Im Demo-Modus bitte die 4 markierten Tatort-Karten oben antippen. Eigene Freitext-Suche ist im KI-Modus aktiv!', 'info');
+        return;
+      }
+
+      inputEl.value = '';
+      setLoading(true, 'Spurensicherung läuft...', `Untersuche: "${query}"`);
+
+      const c = currentGame.caseData;
+      const systemPrompt = `Du bist die forensische Spurensicherung in einem Kriminalfall.
+Fall-Kontext:
+Titel: ${c.title}
+Setting: ${c.setting}
+Zusammenfassung: ${c.summary}
+Wahrer Täter: ${c.suspects.find(s => s.isKiller)?.name}
+Wahre Tatwaffe: ${c.trueWeapon}
+Wahres Motiv: ${c.trueMotive}
+Auflösung: ${c.resolution}
+
+Der Ermittler führt eine eigene Untersuchungs-Aktion am Tatort durch. Antworte im JSON-Format:
+- "foundSomething": boolean (true, wenn der Spieler etwas Nützliches/Konsistentes entdeckt, false wenn dort nichts Relevantes ist).
+- "findingTitle": Kurzer Titel des Funds (falls foundSomething true, sonst "Keine relevanten Spuren").
+- "findingDetail": Atmosphärische, forensische Beschreibung auf Deutsch (2-3 Sätze), die logisch zum Fall passt und den Täter nicht sofort verrät, aber stimmige Indizien liefert.`;
+
+      const payload = {
+        contents: [{ parts: [{ text: `Ermittler-Aktion am Tatort: "${query}"` }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              foundSomething: { type: 'BOOLEAN' },
+              findingTitle: { type: 'STRING' },
+              findingDetail: { type: 'STRING' }
+            },
+            required: ['foundSomething', 'findingTitle', 'findingDetail']
+          }
+        }
+      };
+
+      try {
+        const resText = await callGeminiAPI(payload);
+        const result = JSON.parse(resText);
+
+        if (result.foundSomething) {
+          const customId = 'custom-' + Date.now();
+          addEvidenceIfNew(customId, result.findingTitle, result.findingDetail, 'Eigene Spurensuche');
+          switchTab('akte');
+        } else {
+          showToast(`Ergebnis: ${result.findingDetail}`, 'info');
+        }
+      } catch (err) {
+        showToast(`Fehler bei Spurensuche: ${err.message}`, 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. TAB 3: VERHÖR (CHAT & BEWEISE VORHALTEN)
+    // -------------------------------------------------------------------------
+    function renderInterrogationTab() {
+      const suspects = currentGame.caseData.suspects;
+      const activeId = currentGame.activeSuspectId;
+
+      // Suspect Selector Buttons
+      const selectorEl = document.getElementById('suspect-selector');
+      selectorEl.innerHTML = suspects.map(s => {
+        const isActive = s.id === activeId;
+        const firstName = s.name.split(' ')[0];
+        return `
+          <button onclick="selectSuspect('${s.id}')" class="p-2.5 rounded-xl border text-center transition active:scale-95 ${
+            isActive
+              ? 'bg-amber-500/15 border-amber-500 text-white'
+              : 'bg-noir-card border-noir-border text-gray-400 hover:text-gray-200'
+          }">
+            <div class="text-xs font-bold truncate">${escapeHtml(firstName)}</div>
+            <div class="text-[9px] text-gray-400 truncate">${escapeHtml(s.role.split('(')[0].trim())}</div>
+          </button>
+        `;
+      }).join('');
+
+      // Active Suspect Profile
+      const activeSuspect = suspects.find(s => s.id === activeId) || suspects[0];
+      document.getElementById('active-suspect-name').textContent = activeSuspect.name;
+      document.getElementById('active-suspect-role').textContent = activeSuspect.role;
+      document.getElementById('active-suspect-trait').textContent = activeSuspect.trait;
+      document.getElementById('active-suspect-alibi').innerHTML = `<span class="text-gray-300 font-semibold">Alibi:</span> ${escapeHtml(activeSuspect.alibi)}`;
+
+      // Render Chat Messages
+      const messages = currentGame.chats[activeSuspect.id] || [];
+      const chatBox = document.getElementById('chat-messages');
+      chatBox.innerHTML = messages.map(msg => {
+        if (msg.sender === 'detective') {
+          return `
+            <div class="flex justify-end">
+              <div class="max-w-[82%] rounded-2xl rounded-tr-sm bg-amber-500 text-black px-3.5 py-2.5 text-xs font-medium shadow">
+                ${msg.evidenceTag ? `<div class="font-mono text-[9px] uppercase font-bold bg-black/15 px-2 py-0.5 rounded mb-1">📎 Beweis vorgehalten: ${escapeHtml(msg.evidenceTag)}</div>` : ''}
+                <div>${escapeHtml(msg.text)}</div>
+              </div>
+            </div>
+          `;
+        } else {
+          return `
+            <div class="flex justify-start">
+              <div class="max-w-[85%] rounded-2xl rounded-tl-sm bg-noir-card border border-noir-border text-gray-200 px-3.5 py-2.5 text-xs leading-relaxed shadow">
+                <div class="font-mono text-[9px] text-amber-400 font-bold mb-0.5">${escapeHtml(activeSuspect.name)}</div>
+                <div>${escapeHtml(msg.text)}</div>
+              </div>
+            </div>
+          `;
+        }
+      }).join('');
+
+      scrollChatToBottom();
+    }
+
+    function selectSuspect(suspectId) {
+      currentGame.activeSuspectId = suspectId;
+      toggleEvidenceDrawer(false);
+      saveGameState();
+      renderInterrogationTab();
+    }
+
+    function scrollChatToBottom() {
+      const chatBox = document.getElementById('chat-messages');
+      setTimeout(() => {
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }, 40);
+    }
+
+    function toggleEvidenceDrawer(forceState) {
+      const drawer = document.getElementById('present-evidence-drawer');
+      const shouldShow = typeof forceState === 'boolean' ? forceState : drawer.classList.contains('hidden');
+
+      if (!shouldShow) {
+        drawer.classList.add('hidden');
+        return;
+      }
+
+      const listEl = document.getElementById('drawer-evidence-list');
+      if (currentGame.collectedEvidence.length === 0) {
+        listEl.innerHTML = `<div class="text-[11px] text-gray-400 py-1">Du hast noch keine Beweise am Tatort gesichert.</div>`;
+      } else {
+        listEl.innerHTML = currentGame.collectedEvidence.map(ev => `
+          <button onclick="presentEvidenceInChat('${ev.id}')" class="w-full text-left p-2 rounded-lg bg-noir-bg hover:bg-amber-500/15 border border-noir-border hover:border-amber-500/50 text-xs text-gray-200 transition flex items-center justify-between gap-2">
+            <span class="font-semibold truncate">📎 ${escapeHtml(ev.title)}</span>
+            <span class="font-mono text-[10px] text-amber-400 shrink-0">Vorhalten →</span>
+          </button>
+        `).join('');
+      }
+      drawer.classList.remove('hidden');
+    }
+
+    function presentEvidenceInChat(evidenceId) {
+      const ev = currentGame.collectedEvidence.find(e => e.id === evidenceId);
+      if (!ev) return;
+      toggleEvidenceDrawer(false);
+
+      const promptText = `Was sagen Sie zu diesem Beweisstück? (${ev.detail})`;
+      sendInterrogationMessage(promptText, ev);
+    }
+
+    async function sendInterrogationMessage(customText = null, presentedEvidence = null) {
+      const inputEl = document.getElementById('chat-input');
+      const text = customText || inputEl.value.trim();
+      if (!text) return;
+
+      if (!customText) inputEl.value = '';
+
+      const suspect = currentGame.caseData.suspects.find(s => s.id === currentGame.activeSuspectId);
+      if (!suspect) return;
+
+      // Nachricht des Ermittlers hinzufügen
+      currentGame.chats[suspect.id].push({
+        sender: 'detective',
+        text,
+        evidenceTag: presentedEvidence ? presentedEvidence.title : null
+      });
+      saveGameState();
+      renderInterrogationTab();
+
+      // DEMO-MODUS ANTWORTLOGIK
+      if (currentGame.caseData.isDemo) {
+        setTimeout(() => {
+          let reply = suspect.responses.default;
+          if (presentedEvidence && suspect.responses[presentedEvidence.id]) {
+            reply = suspect.responses[presentedEvidence.id];
+          } else {
+            const lower = text.toLowerCase();
+            if (lower.includes('alibi') || lower.includes('wo waren')) {
+              reply = `Wie ich bereits sagte: ${suspect.alibi}`;
+            } else if (lower.includes('cyanid') || lower.includes('glas') || lower.includes('handschuh') || lower.includes('schuh') || lower.includes('balkon')) {
+              reply = suspect.responses['spot-4'] || suspect.responses['spot-1'] || suspect.responses.default;
+            } else if (lower.includes('brief') || lower.includes('erpress') || lower.includes('nachricht') || lower.includes('geld') || lower.includes('buch') || lower.includes('tresor')) {
+              reply = suspect.responses['spot-3'] || suspect.responses['spot-2'] || suspect.responses.default;
+            }
+          }
+
+          currentGame.chats[suspect.id].push({
+            sender: 'suspect',
+            text: reply
+          });
+          saveGameState();
+          renderInterrogationTab();
+        }, 450);
+        return;
+      }
+
+      // KI-MODUS (GEMINI API LIVE VERHÖR)
+      // Temporäre Tipp-Anzeige im Chat
+      const typingId = 'typing-' + Date.now();
+      currentGame.chats[suspect.id].push({
+        id: typingId,
+        sender: 'suspect',
+        text: '...'
+      });
+      renderInterrogationTab();
+
+      const c = currentGame.caseData;
+      const systemInstruction = `Du bist ${suspect.name}, ${suspect.role}.
+Dein Charakter: ${suspect.trait}.
+Dein offizielles Alibi: ${suspect.alibi}.
+Dein geheimes Wissen / deine wahre Rolle im Fall: ${suspect.secret}.
+Bist du der wahre Täter?: ${suspect.isKiller ? 'JA, DU BIST DER MÖRDER. Du willst nicht gefasst werden, streitest die Tat zunächst ab, wirst aber nervös oder verstrickst dich in Ausreden, wenn dir stichhaltige Beweise vorgehalten werden.' : 'NEIN, DU BIST UNSCHULDIG, aber du verheimlichst eventuell dein eigenes kleines Geheimnis, bis man dich damit konfrontiert.'}
+
+Kontext des Falls:
+Opfer: ${c.victim.name} (${c.victim.details})
+Zusammenfassung: ${c.summary}
+
+Antworte ausschließlich in der Ich-Perspektive als ${suspect.name} auf Deutsch. Bleibe absolut in deiner Rolle, antworte realistisch, prägnant (2 bis 4 Sätze) und reagiere direkt auf vorgehaltene Beweise oder Fragen.`;
+
+      // Chat-Verlauf für Gemini aufbereiten (ohne die temporäre Tipp-Nachricht)
+      const history = currentGame.chats[suspect.id]
+        .filter(m => m.id !== typingId)
+        .slice(-10)
+        .map(m => ({
+          role: m.sender === 'detective' ? 'user' : 'model',
+          parts: [{ text: m.evidenceTag ? `[Hält Beweis vor: ${m.evidenceTag}] ${m.text}` : m.text }]
+        }));
+
+      const payload = {
+        contents: history,
+        systemInstruction: { parts: [{ text: systemInstruction }] }
+      };
+
+      try {
+        const replyText = await callGeminiAPI(payload);
+        // Tipp-Indikator ersetzen
+        currentGame.chats[suspect.id] = currentGame.chats[suspect.id].filter(m => m.id !== typingId);
+        currentGame.chats[suspect.id].push({
+          sender: 'suspect',
+          text: replyText.trim()
+        });
+        saveGameState();
+        renderInterrogationTab();
+      } catch (err) {
+        currentGame.chats[suspect.id] = currentGame.chats[suspect.id].filter(m => m.id !== typingId);
+        saveGameState();
+        renderInterrogationTab();
+        showToast(`Verhör-Fehler: ${err.message}`, 'error');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 11. TAB 4: ANKLAGE & AUFLÖSUNG
+    // -------------------------------------------------------------------------
+    function renderAccusationTab() {
+      const c = currentGame.caseData;
+
+      // Dropdowns befüllen
+      const suspectSelect = document.getElementById('accuse-suspect');
+      const weaponSelect = document.getElementById('accuse-weapon');
+      const motiveSelect = document.getElementById('accuse-motive');
+
+      suspectSelect.innerHTML = `<option value="">-- Verdächtigen auswählen --</option>` +
+        c.suspects.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)} (${escapeHtml(s.role)})</option>`).join('');
+
+      weaponSelect.innerHTML = `<option value="">-- Tatwaffe / Methode auswählen --</option>` +
+        c.weapons.map(w => `<option value="${escapeHtml(w)}">${escapeHtml(w)}</option>`).join('');
+
+      motiveSelect.innerHTML = `<option value="">-- Hauptmotiv auswählen --</option>` +
+        c.motives.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+
+      if (currentGame.solved && currentGame.accusationResult) {
+        showResolutionView(currentGame.accusationResult);
+      } else {
+        document.getElementById('accusation-form').classList.remove('hidden');
+        document.getElementById('resolution-card').classList.add('hidden');
+      }
+    }
+
+    function submitAccusation() {
+      const chosenSuspect = document.getElementById('accuse-suspect').value;
+      const chosenWeapon = document.getElementById('accuse-weapon').value;
+      const chosenMotive = document.getElementById('accuse-motive').value;
+
+      if (!chosenSuspect || !chosenWeapon || !chosenMotive) {
+        showToast('Bitte wähle Täter, Tatwaffe UND Motiv aus, bevor du Haftbefehl erlässt!', 'error');
+        return;
+      }
+
+      const c = currentGame.caseData;
+      const trueKillerObj = c.suspects.find(s => s.isKiller);
+      const trueKillerName = trueKillerObj ? trueKillerObj.name : c.suspects[0].name;
+
+      const isSuspectRight = chosenSuspect === trueKillerName;
+      const isWeaponRight = chosenWeapon === c.trueWeapon;
+      const isMotiveRight = chosenMotive === c.trueMotive;
+
+      const score = (isSuspectRight ? 1 : 0) + (isWeaponRight ? 1 : 0) + (isMotiveRight ? 1 : 0);
+
+      const resultData = {
+        chosenSuspect,
+        chosenWeapon,
+        chosenMotive,
+        trueKillerName,
+        trueWeapon: c.trueWeapon,
+        trueMotive: c.trueMotive,
+        isSuspectRight,
+        isWeaponRight,
+        isMotiveRight,
+        score
+      };
+
+      currentGame.solved = true;
+      currentGame.accusationResult = resultData;
+      saveGameState();
+
+      showResolutionView(resultData);
+    }
+
+    function showResolutionView(res) {
+      document.getElementById('accusation-form').classList.add('hidden');
+      const card = document.getElementById('resolution-card');
+      card.classList.remove('hidden');
+
+      const banner = document.getElementById('result-banner');
+      const rankBadge = document.getElementById('result-rank-badge');
+      const headline = document.getElementById('result-headline');
+      const scoreText = document.getElementById('result-score-text');
+
+      if (res.score === 3) {
+        banner.className = 'rounded-2xl p-5 border border-emerald-500/50 bg-emerald-950/30 text-center space-y-2';
+        rankBadge.className = 'inline-block font-mono text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300';
+        rankBadge.textContent = 'RANG: MEISTER-ERMITTLER';
+        headline.textContent = 'Fall restlos aufgeklärt!';
+        scoreText.textContent = 'Perfekte Arbeit! Täter, Tatwaffe und Motiv zu 100% überführt.';
+      } else if (res.isSuspectRight) {
+        banner.className = 'rounded-2xl p-5 border border-amber-500/50 bg-amber-950/30 text-center space-y-2';
+        rankBadge.className = 'inline-block font-mono text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-amber-500/20 text-amber-300';
+        rankBadge.textContent = 'RANG: HAUPTKOMMISSAR';
+        headline.textContent = 'Richtiger Täter verhaftet!';
+        scoreText.textContent = `Du hast den wahren Täter gefasst (${res.score}/3 Details exakt rekonstruiert).`;
+      } else {
+        banner.className = 'rounded-2xl p-5 border border-red-500/50 bg-red-950/30 text-center space-y-2';
+        rankBadge.className = 'inline-block font-mono text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full bg-red-500/20 text-red-300';
+        rankBadge.textContent = 'RANG: FEHLURTEIL';
+        headline.textContent = 'Der wahre Täter ist entkommen!';
+        scoreText.textContent = `Leider wurde ein Unschuldiger angeklagt (${res.score}/3 Punkten).`;
+      }
+
+      const compEl = document.getElementById('comparison-list');
+      compEl.innerHTML = `
+        <div class="p-3 rounded-xl bg-noir-bg border ${res.isSuspectRight ? 'border-emerald-500/40' : 'border-red-500/40'}">
+          <div class="flex justify-between font-bold">
+            <span class="text-gray-400">Täter:</span>
+            <span class="${res.isSuspectRight ? 'text-emerald-400' : 'text-red-400'}">${res.isSuspectRight ? '✓ Richtig' : '✕ Falsch'}</span>
+          </div>
+          <div class="text-white mt-0.5">Deine Wahl: <span class="font-semibold">${escapeHtml(res.chosenSuspect)}</span></div>
+          ${!res.isSuspectRight ? `<div class="text-amber-400 mt-0.5">Wahrer Täter: <span class="font-semibold">${escapeHtml(res.trueKillerName)}</span></div>` : ''}
+        </div>
+
+        <div class="p-3 rounded-xl bg-noir-bg border ${res.isWeaponRight ? 'border-emerald-500/40' : 'border-red-500/40'}">
+          <div class="flex justify-between font-bold">
+            <span class="text-gray-400">Tatwaffe:</span>
+            <span class="${res.isWeaponRight ? 'text-emerald-400' : 'text-red-400'}">${res.isWeaponRight ? '✓ Richtig' : '✕ Falsch'}</span>
+          </div>
+          <div class="text-white mt-0.5">Deine Wahl: <span class="font-semibold">${escapeHtml(res.chosenWeapon)}</span></div>
+          ${!res.isWeaponRight ? `<div class="text-amber-400 mt-0.5">Wahre Tatwaffe: <span class="font-semibold">${escapeHtml(res.trueWeapon)}</span></div>` : ''}
+        </div>
+
+        <div class="p-3 rounded-xl bg-noir-bg border ${res.isMotiveRight ? 'border-emerald-500/40' : 'border-red-500/40'}">
+          <div class="flex justify-between font-bold">
+            <span class="text-gray-400">Motiv:</span>
+            <span class="${res.isMotiveRight ? 'text-emerald-400' : 'text-red-400'}">${res.isMotiveRight ? '✓ Richtig' : '✕ Falsch'}</span>
+          </div>
+          <div class="text-white mt-0.5">Deine Wahl: <span class="font-semibold">${escapeHtml(res.chosenMotive)}</span></div>
+          ${!res.isMotiveRight ? `<div class="text-amber-400 mt-0.5">Wahres Motiv: <span class="font-semibold">${escapeHtml(res.trueMotive)}</span></div>` : ''}
+        </div>
+      `;
+
+      document.getElementById('full-solution-text').textContent = currentGame.caseData.resolution;
+    }
+
+    // -------------------------------------------------------------------------
+    // 12. SICHERHEITS-HELPER (XSS SCHUTZ)
+    // -------------------------------------------------------------------------
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
